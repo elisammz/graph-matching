@@ -10,17 +10,32 @@ import json
 
 
 
-use_wandb = os.getenv("USE_WANDB", False)=="True"
-wandb_key=os.getenv("WANDB_MODE","online")
+# use_wandb = os.getenv("USE_WANDB", False)=="True"
+# wandb_key=os.getenv("WANDB_MODE","online")
 
 
-with open('../src/wandb_key.txt', 'r') as file:
-    key = file.read()
+# with open('../src/wandb_key.txt', 'r') as file:
+#     key = file.read()
 
 
-wandb_key=os.getenv("WANDB_KEY",key)
-if use_wandb==True and wandb_key is None:
-    raise Exception("No valid key specified")
+# wandb_key=os.getenv("WANDB_KEY",key)
+# if use_wandb==True and wandb_key is None:
+#     raise Exception("No valid key specified")
+
+use_wandb = os.getenv("USE_WANDB", False) == "True"
+wandb_key = None
+
+if use_wandb:
+    try:
+        with open('../src/wandb_key.txt', 'r') as file:
+            key = file.read().strip()
+        wandb_key = os.getenv("WANDB_KEY", key)
+        if not wandb_key:
+            raise Exception("No valid WandB key specified.")
+    except FileNotFoundError:
+        raise Exception("wandb_key.txt not found but WandB is enabled. Disable it or add the key file.")
+
+
 
 # Import necessary modules
 import gnn
@@ -34,13 +49,13 @@ from torch_geometric.loader import DataLoader
 
 # Load datasets
 def load_datasets():
-    with open('../data/smiles_canonical_train.pkl', 'rb') as file:
+    with open('data/smiles_canonical_train.pkl', 'rb') as file:
         dataset_smiles = pickle.load(file)
     
-    with gzip.open('../data/dataset_train_fc.pkl.gz', 'rb') as f:
+    with gzip.open('data/dataset_train_fc.pkl.gz', 'rb') as f:
         dataset = pickle.load(f)
     
-    with gzip.open('../data/dataset_validation_fc.pkl.gz', 'rb') as f:
+    with gzip.open('data/dataset_validation_fc.pkl.gz', 'rb') as f:
         dataset_val = pickle.load(f)
     
     return dataset_smiles, dataset, dataset_val
@@ -182,7 +197,7 @@ def main(args):
     dataset_val=dataset_val[:10]
 
     #Read hyperparameters
-    with open("../src/config.json", "r") as f:
+    with open("src/config.json", "r") as f:
         config = json.load(f)
     config["perm_inv_loss"]=args.perm_inv_loss
     
@@ -220,6 +235,7 @@ def main(args):
     
     # Training loop
     for epoch in range(config["epochs"]):
+        print(f"Epoch {epoch+1}/{config['epochs']}")
         train(vgae_model, train_loader, optimizer, matcher, device, config,epoch,permutations)
         
         if epoch % 20 == 0:
@@ -232,7 +248,10 @@ def main(args):
             
             # Generate and log samples
             sample = vgae_model.sample(config["sample_size"])
+            print(f"Generated {len(sample)} new molecules.")
+            print(sample[:5])  # Print first 5 samples
             validity, unique, novelty, smiles = util_metrics.compute_metrics(sample, dataset_smiles)
+            print(f"Validity: {validity}, Uniqueness: {unique}, Novelty: {novelty}")
             util_metrics.smiles_to_txt(f"../models/{run_name}_", smiles, epoch)
             
             if use_wandb:
@@ -248,7 +267,7 @@ def main(args):
         
     validate(vgae_model, valid_loader, matcher, device, config,epoch)
     # Save final model
-    final_path = f"../models/vgae_model_{run_name}_final.pth"
+    final_path = f"./models/vgae_model_{run_name}_final.pth"
     torch.save(vgae_model.state_dict(), final_path)
     wandb.finish()
 

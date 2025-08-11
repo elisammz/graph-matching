@@ -111,6 +111,7 @@ def compute_metrics(data_ls,dataset_smiles):
     valid_smiles,validity_frac=compute_validity(data_ls)
     unique_smiles,unique_frac=compute_uniqueness(valid_smiles)
     novel_smiles,novelty_frac=compute_novelty(unique_smiles,dataset_smiles)
+    print(f"Number of valid SMILES: {len(valid_smiles)}")
 
     return validity_frac,unique_frac,novelty_frac,novel_smiles
 

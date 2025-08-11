@@ -5,7 +5,7 @@ if [ -z "$1" ]; then
     exit 1  # Exit with a non-zero status to indicate an error
 fi
 
-USE_WANDB="True"  # Set to False to disable WandB usage
+USE_WANDB="False"  # Set to False to disable WandB usage
 
 #TODO
 source ~/miniconda3/etc/profile.d/conda.sh
@@ -22,10 +22,10 @@ if [ "$USE_WANDB" = "True" ]; then
     export WANDB_KEY
 fi
 
-cd ../src
+#cd ../src
 
 
-python3 main.py --perm_inv_loss "$1" || { echo "Python script execution failed"; exit 1; }
+python3 src/main.py --perm_inv_loss "$1" || { echo "Python script execution failed"; exit 1; }
 
 conda deactivate
 
