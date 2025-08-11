@@ -1,0 +1,6 @@
+# Ignore text files
+*.txt
+
+# Ignore virtual environment folder
+venv/
+__pycache__/
